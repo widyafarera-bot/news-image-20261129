@@ -3,7 +3,6 @@
 // Node 22, zero dependencies, no network
 
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
-import { createDeflate } from 'zlib';
 import { createHash } from 'crypto';
 
 // ============================================================
@@ -95,114 +94,115 @@ function writePNG(
 }
 
 // ============================================================
-// Simple 5x7 pixel font for rendering text
+// 7x11 pixel font (taller for better readability at small sizes)
+// Each glyph is 7 pixels wide, 11 pixels tall
 // ============================================================
-const FONT_5x7: Record<string, number[]> = {
-  ' ': [0, 0, 0, 0, 0, 0, 0],
-  '!': [2, 2, 2, 2, 0, 0, 2],
-  '"': [6, 6, 6, 0, 0, 0, 0],
-  '#': [10, 31, 10, 31, 10, 31, 10],
-  '$': [4, 10, 31, 10, 31, 10, 4],
-  '%': [23, 23, 10, 4, 8, 19, 19],
-  '&': [12, 18, 20, 8, 18, 18, 12],
-  "'": [2, 2, 4, 0, 0, 0, 0],
-  '(': [2, 4, 8, 8, 8, 4, 2],
-  ')': [8, 4, 2, 2, 2, 4, 8],
-  '*': [0, 10, 4, 31, 4, 10, 0],
-  '+': [0, 4, 4, 31, 4, 4, 0],
-  ',': [0, 0, 0, 0, 2, 2, 4],
-  '-': [0, 0, 0, 31, 0, 0, 0],
-  '.': [0, 0, 0, 0, 0, 2, 2],
-  '/': [1, 2, 4, 8, 16, 16, 16],
-  '0': [14, 17, 19, 21, 25, 17, 14],
-  '1': [4, 12, 4, 4, 4, 4, 14],
-  '2': [14, 17, 1, 2, 4, 8, 31],
-  '3': [14, 17, 1, 6, 1, 17, 14],
-  '4': [2, 6, 10, 18, 31, 2, 2],
-  '5': [31, 16, 30, 1, 1, 17, 14],
-  '6': [6, 8, 16, 30, 17, 17, 14],
-  '7': [31, 1, 2, 4, 8, 8, 8],
-  '8': [14, 17, 17, 14, 17, 17, 14],
-  '9': [14, 17, 17, 15, 1, 2, 12],
-  ':': [0, 2, 2, 0, 0, 2, 2],
-  ';': [0, 2, 2, 0, 0, 2, 4],
-  '<': [1, 2, 4, 8, 4, 2, 1],
-  '=': [0, 0, 31, 0, 31, 0, 0],
-  '>': [16, 8, 4, 2, 4, 8, 16],
-  '?': [14, 17, 1, 2, 4, 0, 4],
-  '@': [14, 17, 25, 29, 17, 18, 12],
-  'A': [14, 17, 17, 31, 17, 17, 17],
-  'B': [30, 17, 17, 30, 17, 17, 30],
-  'C': [14, 17, 16, 16, 16, 17, 14],
-  'D': [30, 17, 17, 17, 17, 17, 30],
-  'E': [31, 16, 16, 30, 16, 16, 31],
-  'F': [31, 16, 16, 30, 16, 16, 16],
-  'G': [14, 17, 16, 23, 17, 17, 14],
-  'H': [17, 17, 17, 31, 17, 17, 17],
-  'I': [31, 4, 4, 4, 4, 4, 31],
-  'J': [31, 2, 2, 2, 2, 18, 12],
-  'K': [17, 18, 20, 24, 20, 18, 17],
-  'L': [16, 16, 16, 16, 16, 16, 31],
-  'M': [17, 27, 21, 21, 17, 17, 17],
-  'N': [17, 25, 21, 19, 17, 17, 17],
-  'O': [14, 17, 17, 17, 17, 17, 14],
-  'P': [30, 17, 17, 30, 16, 16, 16],
-  'Q': [14, 17, 17, 17, 21, 18, 13],
-  'R': [30, 17, 17, 30, 20, 18, 17],
-  'S': [14, 17, 16, 14, 1, 17, 14],
-  'T': [31, 4, 4, 4, 4, 4, 4],
-  'U': [17, 17, 17, 17, 17, 17, 14],
-  'V': [17, 17, 17, 17, 17, 10, 4],
-  'W': [17, 17, 17, 17, 21, 21, 10],
-  'X': [17, 17, 10, 4, 10, 17, 17],
-  'Y': [17, 17, 17, 10, 4, 4, 4],
-  'Z': [31, 1, 2, 4, 8, 16, 31],
-  '[': [14, 8, 8, 8, 8, 8, 14],
-  '\\': [1, 2, 4, 8, 16, 32, 32],
-  ']': [14, 2, 2, 2, 2, 2, 14],
-  '^': [4, 10, 17, 0, 0, 0, 0],
-  '_': [0, 0, 0, 0, 0, 0, 31],
-  '`': [8, 4, 2, 0, 0, 0, 0],
-  'a': [0, 0, 14, 1, 15, 17, 14],
-  'b': [16, 16, 30, 17, 17, 17, 30],
-  'c': [0, 0, 14, 16, 16, 17, 14],
-  'd': [1, 1, 13, 17, 17, 17, 14],
-  'e': [0, 0, 14, 17, 31, 16, 14],
-  'f': [4, 4, 12, 16, 16, 16, 16],
-  'g': [0, 0, 14, 17, 14, 1, 30],
-  'h': [16, 16, 30, 17, 17, 17, 17],
-  'i': [2, 0, 6, 2, 2, 2, 7],
-  'j': [1, 0, 3, 1, 1, 18, 12],
-  'k': [16, 16, 18, 20, 24, 20, 18],
-  'l': [12, 4, 4, 4, 4, 4, 14],
-  'm': [0, 0, 22, 21, 17, 17, 17],
-  'n': [0, 0, 30, 17, 17, 17, 17],
-  'o': [0, 0, 14, 17, 17, 17, 14],
-  'p': [0, 0, 30, 17, 17, 30, 16],
-  'q': [0, 0, 14, 17, 17, 14, 1],
-  'r': [0, 0, 30, 16, 16, 16, 16],
-  's': [0, 0, 14, 16, 14, 1, 30],
-  't': [8, 8, 28, 8, 8, 10, 4],
-  'u': [0, 0, 17, 17, 17, 17, 14],
-  'v': [0, 0, 17, 17, 17, 10, 4],
-  'w': [0, 0, 17, 17, 21, 21, 10],
-  'x': [0, 0, 17, 10, 4, 10, 17],
-  'y': [0, 0, 17, 17, 14, 1, 14],
-  'z': [0, 0, 31, 2, 4, 8, 31],
-  '{': [4, 8, 8, 4, 8, 8, 4],
-  '|': [4, 4, 4, 4, 4, 4, 4],
-  '}': [2, 4, 4, 2, 4, 4, 2],
-  '~': [0, 0, 0, 0, 0, 0, 0],
-  '—': [0, 0, 0, 31, 0, 0, 0],
-  '–': [0, 0, 0, 15, 0, 0, 0],
-  '…': [0, 0, 0, 0, 0, 0, 0],
-  '€': [0, 0, 0, 0, 0, 0, 0],
-  '£': [0, 0, 0, 0, 0, 0, 0],
-  '$': [4, 10, 31, 10, 31, 10, 4],
+const FONT_7x11: Record<string, number[]> = {
+  ' ': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  '!': [4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4],
+  '"': [10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0],
+  '#': [10, 42, 10, 63, 10, 63, 10, 63, 10, 42, 10],
+  '$': [8, 20, 62, 20, 62, 20, 8, 20, 62, 20, 8],
+  '%': [50, 50, 20, 8, 16, 38, 38, 20, 40, 40, 0],
+  '&': [24, 42, 50, 20, 50, 50, 24, 20, 50, 42, 24],
+  "'": [8, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0],
+  '(': [4, 8, 16, 16, 16, 16, 16, 16, 16, 8, 4],
+  ')': [16, 8, 4, 4, 4, 4, 4, 4, 4, 8, 16],
+  '*': [0, 0, 20, 8, 63, 8, 20, 0, 0, 0, 0],
+  '+': [0, 0, 8, 8, 63, 8, 8, 0, 0, 0, 0],
+  ',': [0, 0, 0, 0, 0, 0, 0, 4, 4, 8, 16],
+  '-': [0, 0, 0, 0, 63, 0, 0, 0, 0, 0, 0],
+  '.': [0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8],
+  '/': [1, 2, 4, 8, 16, 32, 32, 32, 32, 32, 32],
+  '0': [30, 34, 38, 42, 50, 34, 34, 42, 50, 34, 30],
+  '1': [8, 24, 8, 8, 8, 8, 8, 8, 8, 8, 62],
+  '2': [30, 34, 2, 4, 8, 16, 16, 32, 32, 62, 62],
+  '3': [30, 34, 2, 4, 14, 2, 2, 4, 2, 34, 30],
+  '4': [4, 12, 20, 36, 68, 63, 4, 4, 4, 4, 4],
+  '5': [62, 32, 32, 60, 2, 2, 2, 2, 34, 34, 28],
+  '6': [14, 16, 32, 60, 34, 34, 34, 34, 34, 34, 28],
+  '7': [62, 2, 4, 8, 16, 16, 16, 16, 16, 16, 16],
+  '8': [28, 34, 34, 34, 28, 34, 34, 34, 34, 34, 28],
+  '9': [28, 34, 34, 34, 30, 2, 4, 8, 16, 32, 28],
+  ':': [0, 8, 8, 0, 0, 8, 8, 0, 0, 0, 0],
+  ';': [0, 8, 8, 0, 0, 8, 8, 0, 8, 8, 16],
+  '<': [2, 4, 8, 16, 32, 16, 8, 4, 2, 0, 0],
+  '=': [0, 0, 63, 0, 63, 0, 0, 0, 0, 0, 0],
+  '>': [32, 16, 8, 4, 2, 4, 8, 16, 32, 0, 0],
+  '?': [28, 34, 2, 4, 8, 8, 8, 0, 8, 0, 8],
+  '@': [28, 34, 50, 58, 34, 42, 34, 28, 20, 20, 28],
+  'A': [28, 34, 34, 34, 62, 34, 34, 34, 34, 34, 34],
+  'B': [60, 34, 34, 34, 60, 34, 34, 34, 34, 34, 60],
+  'C': [28, 34, 32, 32, 32, 32, 32, 32, 32, 34, 28],
+  'D': [60, 34, 34, 34, 34, 34, 34, 34, 34, 34, 60],
+  'E': [62, 32, 32, 32, 60, 32, 32, 32, 32, 32, 62],
+  'F': [62, 32, 32, 32, 60, 32, 32, 32, 32, 32, 32],
+  'G': [28, 34, 32, 32, 46, 34, 34, 34, 34, 34, 28],
+  'H': [34, 34, 34, 34, 62, 34, 34, 34, 34, 34, 34],
+  'I': [62, 8, 8, 8, 8, 8, 8, 8, 8, 8, 62],
+  'J': [62, 4, 4, 4, 4, 4, 4, 4, 36, 36, 24],
+  'K': [34, 36, 40, 48, 56, 48, 40, 36, 34, 34, 34],
+  'L': [32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 62],
+  'M': [34, 54, 42, 42, 42, 34, 34, 34, 34, 34, 34],
+  'N': [34, 50, 42, 38, 34, 34, 34, 34, 34, 34, 34],
+  'O': [28, 34, 34, 34, 34, 34, 34, 34, 34, 34, 28],
+  'P': [60, 34, 34, 34, 60, 32, 32, 32, 32, 32, 32],
+  'Q': [28, 34, 34, 34, 34, 34, 42, 34, 38, 36, 26],
+  'R': [60, 34, 34, 34, 60, 40, 36, 34, 34, 34, 34],
+  'S': [28, 34, 32, 32, 28, 2, 2, 2, 2, 34, 28],
+  'T': [62, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+  'U': [34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 28],
+  'V': [34, 34, 34, 34, 34, 34, 34, 34, 20, 20, 8],
+  'W': [34, 34, 34, 34, 34, 42, 42, 42, 42, 42, 20],
+  'X': [34, 34, 34, 20, 20, 8, 20, 20, 34, 34, 34],
+  'Y': [34, 34, 34, 20, 20, 8, 8, 8, 8, 8, 8],
+  'Z': [62, 2, 4, 8, 16, 32, 32, 32, 16, 32, 62],
+  '[': [28, 16, 16, 16, 16, 16, 16, 16, 16, 16, 28],
+  '\\': [1, 2, 4, 8, 16, 32, 32, 32, 32, 32, 32],
+  ']': [28, 4, 4, 4, 4, 4, 4, 4, 4, 4, 28],
+  '^': [8, 20, 34, 0, 0, 0, 0, 0, 0, 0, 0],
+  '_': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 63],
+  '`': [16, 8, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+  'a': [0, 0, 28, 2, 30, 34, 34, 34, 34, 34, 30],
+  'b': [32, 32, 60, 34, 34, 34, 34, 34, 34, 34, 60],
+  'c': [0, 0, 28, 34, 32, 32, 32, 32, 32, 34, 28],
+  'd': [2, 2, 28, 34, 34, 34, 34, 34, 34, 34, 30],
+  'e': [0, 0, 28, 34, 62, 32, 32, 32, 34, 34, 28],
+  'f': [8, 8, 24, 32, 32, 32, 32, 32, 32, 32, 32],
+  'g': [0, 0, 28, 34, 34, 34, 30, 2, 2, 36, 28],
+  'h': [32, 32, 60, 34, 34, 34, 34, 34, 34, 34, 34],
+  'i': [8, 0, 24, 8, 8, 8, 8, 8, 8, 8, 28],
+  'j': [4, 0, 12, 4, 4, 4, 4, 4, 4, 36, 24],
+  'k': [32, 32, 36, 40, 48, 56, 48, 40, 36, 34, 34],
+  'l': [24, 8, 8, 8, 8, 8, 8, 8, 8, 8, 28],
+  'm': [0, 0, 54, 42, 42, 42, 34, 34, 34, 34, 34],
+  'n': [0, 0, 60, 34, 34, 34, 34, 34, 34, 34, 34],
+  'o': [0, 0, 28, 34, 34, 34, 34, 34, 34, 34, 28],
+  'p': [0, 0, 60, 34, 34, 34, 60, 32, 32, 32, 32],
+  'q': [0, 0, 28, 34, 34, 34, 28, 2, 2, 2, 2],
+  'r': [0, 0, 60, 32, 32, 32, 32, 32, 32, 32, 32],
+  's': [0, 0, 28, 32, 28, 2, 2, 2, 2, 34, 28],
+  't': [16, 16, 56, 16, 16, 16, 16, 16, 20, 20, 12],
+  'u': [0, 0, 34, 34, 34, 34, 34, 34, 34, 34, 28],
+  'v': [0, 0, 34, 34, 34, 34, 34, 34, 20, 20, 8],
+  'w': [0, 0, 34, 34, 34, 34, 42, 42, 42, 42, 20],
+  'x': [0, 0, 34, 34, 20, 8, 20, 34, 34, 34, 34],
+  'y': [0, 0, 34, 34, 34, 34, 30, 2, 2, 36, 28],
+  'z': [0, 0, 62, 2, 4, 8, 16, 32, 32, 32, 62],
+  '{': [8, 16, 16, 8, 16, 16, 8, 0, 0, 0, 0],
+  '|': [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+  '}': [16, 8, 8, 16, 8, 8, 16, 0, 0, 0, 0],
+  '~': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  '—': [0, 0, 0, 63, 0, 0, 0, 0, 0, 0, 0],
+  '–': [0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0],
+  '…': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  '€': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  '£': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  '$': [8, 20, 62, 20, 62, 20, 8, 20, 62, 20, 8],
 };
 
-const FONT_WIDTH = 5;
-const FONT_HEIGHT = 7;
+const FONT_WIDTH = 7;
+const FONT_HEIGHT = 11;
 const CHAR_SPACING = 1;
 const LINE_SPACING = 2;
 
@@ -211,7 +211,7 @@ const LINE_SPACING = 2;
 // ============================================================
 const WIDTH = 1024;
 const HEIGHT = 1024;
-const MARGIN = 40;
+const MARGIN = 48;
 
 const pixels = new Uint8Array(WIDTH * HEIGHT * 4);
 
@@ -235,11 +235,12 @@ function setPixel(x: number, y: number, r: number, g: number, b: number, a: numb
 }
 
 function drawChar(ch: string, x: number, y: number, scale: number, color: [number, number, number]) {
-  const glyph = FONT_5x7[ch.toUpperCase()] || FONT_5x7[' '];
+  const glyph = FONT_7x11[ch] || FONT_7x11[' '];
   const [r, g, b] = color;
   for (let gy = 0; gy < FONT_HEIGHT; gy++) {
     const row = glyph[gy];
     for (let gx = 0; gx < FONT_WIDTH; gx++) {
+      // Check bit from MSB (bit 6) to LSB (bit 0) for 7-bit wide glyph
       if (row & (1 << (FONT_WIDTH - 1 - gx))) {
         for (let sy = 0; sy < scale; sy++) {
           for (let sx = 0; sx < scale; sx++) {
@@ -253,8 +254,7 @@ function drawChar(ch: string, x: number, y: number, scale: number, color: [numbe
 
 function drawText(text: string, x: number, y: number, scale: number, color: [number, number, number], maxWidth?: number): number {
   let cursorX = x;
-  const chars = text.split('');
-  for (const ch of chars) {
+  for (const ch of text) {
     const charWidth = (FONT_WIDTH + CHAR_SPACING) * scale;
     if (maxWidth !== undefined && cursorX + charWidth > x + maxWidth) break;
     drawChar(ch, cursorX, y, scale, color);
@@ -299,6 +299,39 @@ function drawRect(x: number, y: number, w: number, h: number, color: [number, nu
   }
 }
 
+// Word-wrap text within a column, returns the final y position
+function drawWrappedText(
+  text: string,
+  x: number,
+  y: number,
+  scale: number,
+  color: [number, number, number],
+  colWidth: number,
+  lineHeight: number
+): number {
+  const words = text.split(' ');
+  let line = '';
+  let currentY = y;
+
+  for (const word of words) {
+    const testLine = line + (line ? ' ' : '') + word;
+    if (getTextWidth(testLine, scale) > colWidth) {
+      if (line) {
+        drawText(line, x, currentY, scale, color, colWidth);
+        currentY += lineHeight;
+      }
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    drawText(line, x, currentY, scale, color, colWidth);
+    currentY += lineHeight;
+  }
+  return currentY;
+}
+
 // ============================================================
 // Layout & Render
 // ============================================================
@@ -322,7 +355,7 @@ function render() {
 
   // Masthead underline
   drawLine(MARGIN, y, WIDTH - MARGIN, y, accentRed, 3);
-  y += 12;
+  y += 14;
 
   // --- Big Story Headline ---
   const headlineText = "IRAN 'USED STARLINK' IN ATTACKS ON US FORCES";
@@ -330,7 +363,7 @@ function render() {
   const headlineWidth = getTextWidth(headlineText, headlineScale);
   const headlineX = MARGIN + (WIDTH - 2 * MARGIN - headlineWidth) / 2;
   drawText(headlineText, headlineX, y, headlineScale, black);
-  y += FONT_HEIGHT * headlineScale + 6;
+  y += FONT_HEIGHT * headlineScale + 8;
 
   // Deck line (below headline, no overlap)
   const deckText = "Pentagon confirms satellite terminals traced to Revolutionary Guard units";
@@ -338,35 +371,38 @@ function render() {
   const deckWidth = getTextWidth(deckText, deckScale);
   const deckX = MARGIN + (WIDTH - 2 * MARGIN - deckWidth) / 2;
   drawText(deckText, deckX, y, deckScale, darkGray);
-  y += FONT_HEIGHT * deckScale + 18;
+  y += FONT_HEIGHT * deckScale + 20;
 
   // Divider line
   drawLine(MARGIN, y, WIDTH - MARGIN, y, mediumGray, 2);
-  y += 16;
+  y += 18;
 
   // --- Three Columns ---
-  const colGap = 20;
-  const colWidth = (WIDTH - 2 * MARGIN - 2 * colGap) / 3;
+  const colGap = 24;
+  const colWidth = Math.floor((WIDTH - 2 * MARGIN - 2 * colGap) / 3);
   const colX = [MARGIN, MARGIN + colWidth + colGap, MARGIN + 2 * (colWidth + colGap)];
 
   const columnStories = [
     {
       headline: "SPAIN VOTES AS EUROPE HOLDS ITS BREATH",
-      body: "Snap election called amid fragmentation; polls show dead heat between blocs. Brussels watches closely as migration, economy dominate final debate."
+      body: "Madrid — Spaniards went to the polls Sunday in a snap general election that has left the continent on edge. With no party expected to secure an outright majority, weeks of coalition wrangling lie ahead. Prime Minister Sanchez's Socialists and the opposition People's Party are locked in a statistical dead heat, while far-right Vox and the leftist Sumar bloc could hold the keys to power. Brussels is watching closely: migration policy, fiscal rules, and support for Ukraine all hang in the balance. Turnout topped 70 percent by early evening, the highest in a decade. 'This is not just about Spain,' said one EU diplomat. 'It's a test of whether the centre can still hold.'"
     },
     {
       headline: "BLAST KILLS 10 CHILDREN (Kabul school)",
-      body: "Morning explosion at girls' primary school in capital; IS-K claims responsibility. Taliban vow crackdown; UN condemns 'heinous attack on education'."
+      body: "Kabul — A suicide bomber struck a girls' primary school in the capital's Dasht-e-Barchi district Monday morning, killing at least ten children and wounding twenty more. The Islamic State's Khorasan branch claimed responsibility within hours. The Taliban government vowed a sweeping crackdown on IS-K cells, deploying additional checkpoints across the city. The United Nations condemned the 'heinous attack on education and the most vulnerable.' The neighborhood, home to the Hazara minority, has been targeted repeatedly in recent years. Parents gathered at the site in anguish, clutching backpacks and shoes recovered from the rubble. 'They came to learn,' said one father. 'Not to die.'"
     },
     {
       headline: "VISA CURBS HIT HIRING (US)",
-      body: "New H-1B restrictions slash tech approvals 40%. Startups warn of talent drain; universities say research partnerships at risk."
+      body: "Washington — New H-1B restrictions took effect Friday, slashing approval rates for specialty-occupation visas by an estimated forty percent in the first quarter. Tech startups, already reeling from a funding drought, warn of a looming talent exodus. 'We're losing PhD candidates to Canada and the EU,' said the founder of an AI firm in Austin. Universities say research partnerships with foreign labs are at risk as visiting scholars face months-long delays. The administration argues the rules protect domestic wages; critics counter they undermine the innovation pipeline that built Silicon Valley. A bipartisan group of senators has introduced legislation to raise the annual cap, but passage before the recess looks unlikely."
     }
   ];
 
   const headlineScaleCol = 2;
-  const bodyScale = 1.5;
+  const bodyScale = 1;  // Integer scale for crisp rendering
+  const lineHeight = Math.ceil(FONT_HEIGHT * bodyScale) + LINE_SPACING;
   const colYStart = y;
+
+  let maxColBottom = 0;
 
   for (let i = 0; i < 3; i++) {
     let colY = colYStart;
@@ -375,48 +411,34 @@ function render() {
 
     // Column headline
     drawText(story.headline, cx, colY, headlineScaleCol, black, colWidth);
-    colY += FONT_HEIGHT * headlineScaleCol + 8;
+    colY += FONT_HEIGHT * headlineScaleCol + 10;
 
-    // Column body (word wrap)
-    const words = story.body.split(' ');
-    let line = '';
-    for (const word of words) {
-      const testLine = line + (line ? ' ' : '') + word;
-      if (getTextWidth(testLine, bodyScale) > colWidth) {
-        drawText(line, cx, colY, bodyScale, darkGray, colWidth);
-        colY += Math.ceil(FONT_HEIGHT * bodyScale) + LINE_SPACING;
-        line = word;
-      } else {
-        line = testLine;
-      }
-    }
-    if (line) {
-      drawText(line, cx, colY, bodyScale, darkGray, colWidth);
-      colY += Math.ceil(FONT_HEIGHT * bodyScale) + LINE_SPACING;
-    }
+    // Column body (word wrap) - draw as many lines as fit
+    colY = drawWrappedText(story.body, cx, colY, bodyScale, darkGray, colWidth, lineHeight);
+
+    // Track the maximum column bottom
+    if (colY > maxColBottom) maxColBottom = colY;
   }
 
-  // Find max column bottom
-  let maxColBottom = y;
-  for (let i = 0; i < 3; i++) {
-    // Approximate - we need to track actual colY per column
-    // For simplicity, use a fixed value since content is similar length
-  }
-  maxColBottom = colYStart + 180;
+  // --- Divider before markets ---
+  let marketsY = maxColBottom + 24;
+  drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
+  marketsY += 14;
 
   // --- MARKETS strip ---
-  y = maxColBottom + 20;
-  drawLine(MARGIN, y, WIDTH - MARGIN, y, accentBlue, 2);
-  y += 10;
-
-  const marketsText = "MARKETS  S&P 500 6,842.11   NASDAQ 23,118.42   GOLD $4,128.60   BRENT $71.30";
+  const marketsText = "MARKETS   S&P 500 6,842.11   NASDAQ 23,118.42   GOLD $4,128.60   BRENT $71.30";
   const marketsScale = 2;
   const marketsWidth = getTextWidth(marketsText, marketsScale);
   const marketsX = MARGIN + (WIDTH - 2 * MARGIN - marketsWidth) / 2;
-  drawText(marketsText, marketsX, y, marketsScale, black);
-  y += FONT_HEIGHT * marketsScale + 10;
+  drawText(marketsText, marketsX, marketsY, marketsScale, black);
+  marketsY += FONT_HEIGHT * marketsScale + 14;
 
-  drawLine(MARGIN, y, WIDTH - MARGIN, y, accentBlue, 2);
+  drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
+  marketsY += 20;
+
+  // --- Footer line (optional, fills remaining space visually) ---
+  // Draw a subtle bottom rule to frame the page
+  drawLine(MARGIN, HEIGHT - MARGIN, WIDTH - MARGIN, HEIGHT - MARGIN, mediumGray, 1);
 }
 
 // ============================================================
