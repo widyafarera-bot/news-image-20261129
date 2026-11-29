@@ -357,9 +357,9 @@ function render() {
   drawLine(MARGIN, y, WIDTH - MARGIN, y, accentRed, 3);
   y += 14;
 
-  // --- Big Story Headline ---
+  // --- Big Story Headline (scale 2 to fit within margins) ---
   const headlineText = "IRAN 'USED STARLINK' IN ATTACKS ON US FORCES";
-  const headlineScale = 3;
+  const headlineScale = 2;  // Reduced from 3 to fit page width
   const headlineWidth = getTextWidth(headlineText, headlineScale);
   const headlineX = MARGIN + (WIDTH - 2 * MARGIN - headlineWidth) / 2;
   drawText(headlineText, headlineX, y, headlineScale, black);
@@ -385,15 +385,15 @@ function render() {
   const columnStories = [
     {
       headline: "SPAIN VOTES AS EUROPE HOLDS ITS BREATH",
-      body: "Madrid — Spaniards went to the polls Sunday in a snap general election that has left the continent on edge. With no party expected to secure an outright majority, weeks of coalition wrangling lie ahead. Prime Minister Sanchez's Socialists and the opposition People's Party are locked in a statistical dead heat, while far-right Vox and the leftist Sumar bloc could hold the keys to power. Brussels is watching closely: migration policy, fiscal rules, and support for Ukraine all hang in the balance. Turnout topped 70 percent by early evening, the highest in a decade. 'This is not just about Spain,' said one EU diplomat. 'It's a test of whether the centre can still hold.'"
+      body: "Madrid — Spaniards went to the polls Sunday in a snap general election that has left the continent on edge. With no party expected to secure an outright majority, weeks of coalition wrangling lie ahead. Prime Minister Sanchez's Socialists and the opposition People's Party are locked in a statistical dead heat, while far-right Vox and the leftist Sumar bloc could hold the keys to power. Brussels is watching closely: migration policy, fiscal rules, and support for Ukraine all hang in the balance. Turnout topped 70 percent by early evening, the highest in a decade. 'This is not just about Spain,' said one EU diplomat. 'It's a test of whether the centre can still hold.' Analysts say a hung parliament would force unprecedented cross-ideological talks. The Socialists may need support from Catalan and Basque parties, reviving tensions over regional autonomy. Business groups warn of policy paralysis; markets dipped on Friday. Polling stations close at 8 p.m. local time; exit polls follow immediately."
     },
     {
       headline: "BLAST KILLS 10 CHILDREN (Kabul school)",
-      body: "Kabul — A suicide bomber struck a girls' primary school in the capital's Dasht-e-Barchi district Monday morning, killing at least ten children and wounding twenty more. The Islamic State's Khorasan branch claimed responsibility within hours. The Taliban government vowed a sweeping crackdown on IS-K cells, deploying additional checkpoints across the city. The United Nations condemned the 'heinous attack on education and the most vulnerable.' The neighborhood, home to the Hazara minority, has been targeted repeatedly in recent years. Parents gathered at the site in anguish, clutching backpacks and shoes recovered from the rubble. 'They came to learn,' said one father. 'Not to die.'"
+      body: "Kabul — A suicide bomber struck a girls' primary school in the capital's Dasht-e-Barchi district Monday morning, killing at least ten children and wounding twenty more. The Islamic State's Khorasan branch claimed responsibility within hours. The Taliban government vowed a sweeping crackdown on IS-K cells, deploying additional checkpoints across the city. The United Nations condemned the 'heinous attack on education and the most vulnerable.' The neighborhood, home to the Hazara minority, has been targeted repeatedly in recent years. Parents gathered at the site in anguish, clutching backpacks and shoes recovered from the rubble. 'They came to learn,' said one father. 'Not to die.' The attack came days after the Taliban announced a new security operation. Aid groups warn that schools are becoming frontlines. The UN mission in Afghanistan called for an independent investigation. Survivors were rushed to Emergency Hospital; doctors report critical head and shrapnel injuries."
     },
     {
       headline: "VISA CURBS HIT HIRING (US)",
-      body: "Washington — New H-1B restrictions took effect Friday, slashing approval rates for specialty-occupation visas by an estimated forty percent in the first quarter. Tech startups, already reeling from a funding drought, warn of a looming talent exodus. 'We're losing PhD candidates to Canada and the EU,' said the founder of an AI firm in Austin. Universities say research partnerships with foreign labs are at risk as visiting scholars face months-long delays. The administration argues the rules protect domestic wages; critics counter they undermine the innovation pipeline that built Silicon Valley. A bipartisan group of senators has introduced legislation to raise the annual cap, but passage before the recess looks unlikely."
+      body: "Washington — New H-1B restrictions took effect Friday, slashing approval rates for specialty-occupation visas by an estimated forty percent in the first quarter. Tech startups, already reeling from a funding drought, warn of a looming talent exodus. 'We're losing PhD candidates to Canada and the EU,' said the founder of an AI firm in Austin. Universities say research partnerships with foreign labs are at risk as visiting scholars face months-long delays. The administration argues the rules protect domestic wages; critics counter they undermine the innovation pipeline that built Silicon Valley. A bipartisan group of senators has introduced legislation to raise the annual cap, but passage before the recess looks unlikely. The Labor Department also tightened prevailing-wage rules, raising costs for employers. Indian IT firms, the largest users of H-1B, saw shares drop. Immigration lawyers report a surge in O-1 and L-1 visa inquiries as alternatives. The cap for fiscal year 2027 remains at 85,000."
     }
   ];
 
@@ -420,8 +420,17 @@ function render() {
     if (colY > maxColBottom) maxColBottom = colY;
   }
 
-  // --- Divider before markets ---
-  let marketsY = maxColBottom + 24;
+  // --- Divider before markets (positioned near bottom) ---
+  // Leave room for markets strip + footer at bottom
+  const marketsStripHeight = FONT_HEIGHT * 2 + 28; // markets text + two lines + padding
+  const footerY = HEIGHT - MARGIN;
+  let marketsY = footerY - marketsStripHeight - 10;
+
+  // Ensure markets strip doesn't overlap columns
+  if (marketsY < maxColBottom + 24) {
+    marketsY = maxColBottom + 24;
+  }
+
   drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
   marketsY += 14;
 
@@ -434,10 +443,8 @@ function render() {
   marketsY += FONT_HEIGHT * marketsScale + 14;
 
   drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
-  marketsY += 20;
 
-  // --- Footer line (optional, fills remaining space visually) ---
-  // Draw a subtle bottom rule to frame the page
+  // --- Footer line ---
   drawLine(MARGIN, HEIGHT - MARGIN, WIDTH - MARGIN, HEIGHT - MARGIN, mediumGray, 1);
 }
 
