@@ -599,11 +599,11 @@ function mainHeadline(): void {
     tracking: -1,
   });
 
-  drawText("WASHINGTON · TEHRAN · SAN FRANCISCO   |   COMPILED BY THE WORLD DESK", 512, 280, 1, MID, {
+  drawText("WASHINGTON · TEHRAN · SAN FRANCISCO   |   COMPILED BY THE WORLD DESK", 512, 275, 1, MID, {
     align: "center",
     tracking: 1,
   });
-  hline(36, 292, 952, INK, 2);
+  hline(36, 287, 952, INK, 2);
 }
 
 // ---------------------------------------------------------------------------
