@@ -332,6 +332,62 @@ function drawWrappedText(
   return currentY;
 }
 
+// Draw centered text that auto-scales down to fit within content width
+function drawCenteredAutoScale(
+  text: string,
+  y: number,
+  maxScale: number,
+  color: [number, number, number],
+  contentWidth: number
+): { scale: number; height: number } {
+  for (let scale = maxScale; scale >= 1; scale--) {
+    const w = getTextWidth(text, scale);
+    if (w <= contentWidth) {
+      const x = MARGIN + (contentWidth - w) / 2;
+      drawText(text, x, y, scale, color);
+      return { scale, height: FONT_HEIGHT * scale };
+    }
+  }
+  // Fallback: draw at scale 1 even if it overflows (shouldn't happen with reasonable text)
+  const x = MARGIN + (contentWidth - getTextWidth(text, 1)) / 2;
+  drawText(text, x, y, 1, color);
+  return { scale: 1, height: FONT_HEIGHT };
+}
+
+// Draw multi-line centered text (e.g., markets strip split into two lines)
+function drawCenteredMultiLine(
+  lines: string[],
+  y: number,
+  maxScale: number,
+  color: [number, number, number],
+  contentWidth: number,
+  lineGap: number = 4
+): number {
+  // Find max scale that fits all lines
+  let bestScale = maxScale;
+  for (let scale = maxScale; scale >= 1; scale--) {
+    let allFit = true;
+    for (const line of lines) {
+      if (getTextWidth(line, scale) > contentWidth) {
+        allFit = false;
+        break;
+      }
+    }
+    if (allFit) {
+      bestScale = scale;
+      break;
+    }
+  }
+  let currentY = y;
+  for (const line of lines) {
+    const w = getTextWidth(line, bestScale);
+    const x = MARGIN + (contentWidth - w) / 2;
+    drawText(line, x, currentY, bestScale, color);
+    currentY += FONT_HEIGHT * bestScale + lineGap;
+  }
+  return currentY;
+}
+
 // ============================================================
 // Layout & Render
 // ============================================================
@@ -345,11 +401,13 @@ function render() {
   const accentRed: [number, number, number] = [180, 30, 30];
   const accentBlue: [number, number, number] = [30, 60, 150];
 
+  const contentWidth = WIDTH - 2 * MARGIN;
+
   // --- Masthead ---
   const mastheadText = "29 NOVEMBER 2026 — WORLD IN BRIEF";
   const mastheadScale = 3;
   const mastheadWidth = getTextWidth(mastheadText, mastheadScale);
-  const mastheadX = MARGIN + (WIDTH - 2 * MARGIN - mastheadWidth) / 2;
+  const mastheadX = MARGIN + (contentWidth - mastheadWidth) / 2;
   drawText(mastheadText, mastheadX, y, mastheadScale, black);
   y += FONT_HEIGHT * mastheadScale + 8;
 
@@ -357,21 +415,18 @@ function render() {
   drawLine(MARGIN, y, WIDTH - MARGIN, y, accentRed, 3);
   y += 14;
 
-  // --- Big Story Headline (scale 2 to fit within margins) ---
+  // --- Big Story Headline (scale 2 fits within margins) ---
   const headlineText = "IRAN 'USED STARLINK' IN ATTACKS ON US FORCES";
-  const headlineScale = 2;  // Reduced from 3 to fit page width
+  const headlineScale = 2;
   const headlineWidth = getTextWidth(headlineText, headlineScale);
-  const headlineX = MARGIN + (WIDTH - 2 * MARGIN - headlineWidth) / 2;
+  const headlineX = MARGIN + (contentWidth - headlineWidth) / 2;
   drawText(headlineText, headlineX, y, headlineScale, black);
   y += FONT_HEIGHT * headlineScale + 8;
 
-  // Deck line (below headline, no overlap)
+  // Deck line — auto-scale down to fit content width
   const deckText = "Pentagon confirms satellite terminals traced to Revolutionary Guard units";
-  const deckScale = 2;
-  const deckWidth = getTextWidth(deckText, deckScale);
-  const deckX = MARGIN + (WIDTH - 2 * MARGIN - deckWidth) / 2;
-  drawText(deckText, deckX, y, deckScale, darkGray);
-  y += FONT_HEIGHT * deckScale + 20;
+  const deckResult = drawCenteredAutoScale(deckText, y, 2, darkGray, contentWidth);
+  y += deckResult.height + 20;
 
   // Divider line
   drawLine(MARGIN, y, WIDTH - MARGIN, y, mediumGray, 2);
@@ -398,7 +453,7 @@ function render() {
   ];
 
   const headlineScaleCol = 2;
-  const bodyScale = 1;  // Integer scale for crisp rendering
+  const bodyScale = 1;
   const lineHeight = Math.ceil(FONT_HEIGHT * bodyScale) + LINE_SPACING;
   const colYStart = y;
 
@@ -413,36 +468,67 @@ function render() {
     drawText(story.headline, cx, colY, headlineScaleCol, black, colWidth);
     colY += FONT_HEIGHT * headlineScaleCol + 10;
 
-    // Column body (word wrap) - draw as many lines as fit
+    // Column body (word wrap)
     colY = drawWrappedText(story.body, cx, colY, bodyScale, darkGray, colWidth, lineHeight);
 
-    // Track the maximum column bottom
     if (colY > maxColBottom) maxColBottom = colY;
   }
 
-  // --- Divider before markets (positioned near bottom) ---
-  // Leave room for markets strip + footer at bottom
-  const marketsStripHeight = FONT_HEIGHT * 2 + 28; // markets text + two lines + padding
-  const footerY = HEIGHT - MARGIN;
-  let marketsY = footerY - marketsStripHeight - 10;
+  // --- ALSO TODAY section (two columns of briefs) ---
+  let alsoY = maxColBottom + 20;
+  drawLine(MARGIN, alsoY, WIDTH - MARGIN, alsoY, accentBlue, 2);
+  alsoY += 14;
 
-  // Ensure markets strip doesn't overlap columns
-  if (marketsY < maxColBottom + 24) {
-    marketsY = maxColBottom + 24;
+  const alsoLabel = "ALSO TODAY";
+  const alsoLabelWidth = getTextWidth(alsoLabel, 2);
+  const alsoLabelX = MARGIN + (contentWidth - alsoLabelWidth) / 2;
+  drawText(alsoLabel, alsoLabelX, alsoY, 2, black);
+  alsoY += FONT_HEIGHT * 2 + 10;
+
+  const briefs = [
+    "Musk 'enraged' by Starlink reports",
+    "Brussels watches Spanish coalition talks",
+    "Taliban orders school investigation",
+    "Universities warn of talent exodus",
+    "Business groups urge visa rethink",
+    "Exit polls due 8 p.m. local time",
+    "Gold hits six-month high on safe-haven bid",
+    "Oil steadies after OPEC+ delay hints",
+  ];
+
+  // Two-column layout for briefs
+  const briefColWidth = Math.floor((contentWidth - 20) / 2);
+  const briefColX = [MARGIN, MARGIN + briefColWidth + 20];
+  const briefScale = 1;
+  const briefLineHeight = Math.ceil(FONT_HEIGHT * briefScale) + LINE_SPACING;
+
+  for (let col = 0; col < 2; col++) {
+    let briefY = alsoY;
+    const cx = briefColX[col];
+    const startIdx = col * 4;
+    for (let i = 0; i < 4; i++) {
+      const idx = startIdx + i;
+      if (idx < briefs.length) {
+        drawText(briefs[idx], cx, briefY, briefScale, darkGray, briefColWidth);
+        briefY += briefLineHeight;
+      }
+    }
+    if (briefY > alsoY) alsoY = briefY;
   }
 
-  drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
-  marketsY += 14;
+  alsoY += 10;
+  drawLine(MARGIN, alsoY, WIDTH - MARGIN, alsoY, accentBlue, 2);
+  alsoY += 16;
 
-  // --- MARKETS strip ---
-  const marketsText = "MARKETS   S&P 500 6,842.11   NASDAQ 23,118.42   GOLD $4,128.60   BRENT $71.30";
-  const marketsScale = 2;
-  const marketsWidth = getTextWidth(marketsText, marketsScale);
-  const marketsX = MARGIN + (WIDTH - 2 * MARGIN - marketsWidth) / 2;
-  drawText(marketsText, marketsX, marketsY, marketsScale, black);
-  marketsY += FONT_HEIGHT * marketsScale + 14;
+  // --- MARKETS strip (two lines, auto-scaled) ---
+  const marketsLines = [
+    "S&P 500 6,842.11   |   NASDAQ 23,118.42",
+    "GOLD $4,128.60   |   BRENT $71.30"
+  ];
+  alsoY = drawCenteredMultiLine(marketsLines, alsoY, 2, black, contentWidth, 6);
 
-  drawLine(MARGIN, marketsY, WIDTH - MARGIN, marketsY, accentBlue, 2);
+  alsoY += 8;
+  drawLine(MARGIN, alsoY, WIDTH - MARGIN, alsoY, accentBlue, 2);
 
   // --- Footer line ---
   drawLine(MARGIN, HEIGHT - MARGIN, WIDTH - MARGIN, HEIGHT - MARGIN, mediumGray, 1);
