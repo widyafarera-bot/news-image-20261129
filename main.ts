@@ -543,14 +543,14 @@ function masthead(): void {
   const splitAt = MASTHEAD.indexOf(" — ");
   const date = MASTHEAD.slice(0, splitAt);
   const suffix = MASTHEAD.slice(splitAt);
-  const dateScale = 7;
-  const suffixScale = 4;
-  const dateW = textWidth(date, dateScale, 2);
-  const suffixW = textWidth(suffix, suffixScale, 1);
+  const dateScale = 6;
+  const suffixScale = 3;
+  const dateW = textWidth(date, dateScale, 1);
+  const suffixW = textWidth(suffix, suffixScale, 0);
   const gap = 3; // the suffix begins with a literal space
   const start = Math.round((W - (dateW + gap + suffixW)) / 2);
-  drawText(date, start, 40, dateScale, INK, { tracking: 2 });
-  drawText(suffix, start + dateW + gap, 61, suffixScale, RED, { tracking: 1 });
+  drawText(date, start, 40, dateScale, INK, { tracking: 1 });
+  drawText(suffix, start + dateW + gap, 56, suffixScale, RED, { tracking: 0 });
 
   hline(36, 88, 952, INK, 5);
   hline(36, 93, 952, RED, 3);
@@ -589,19 +589,21 @@ function mainHeadline(): void {
     tracking: 1,
   });
 
-  drawText("Report: Tehran guided attacks with commercial satellite bandwidth", 512, 228, 2, SOFT_INK, {
+  // Headline block ends at y=186 + 7*7 = 235. Deck starts at 245 (10px gap).
+  drawText("Report: Tehran guided attacks with commercial satellite bandwidth", 512, 245, 2, SOFT_INK, {
     align: "center",
     tracking: -1,
   });
-  drawText("An enraged Musk warns: 'This crosses a line.'", 512, 246, 2, SOFT_INK, {
+  drawText("An enraged Musk warns: 'This crosses a line.'", 512, 261, 2, SOFT_INK, {
     align: "center",
     tracking: -1,
   });
-  drawText("WASHINGTON · TEHRAN · SAN FRANCISCO   |   COMPILED BY THE WORLD DESK", 512, 266, 1, MID, {
+
+  drawText("WASHINGTON · TEHRAN · SAN FRANCISCO   |   COMPILED BY THE WORLD DESK", 512, 280, 1, MID, {
     align: "center",
     tracking: 1,
   });
-  hline(36, 278, 952, INK, 2);
+  hline(36, 292, 952, INK, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -711,15 +713,17 @@ function drawLeadArt(): void {
   });
 
   resetClip();
+  // Caption strip: below illustration (ends at 462), 18px tall, then 10px gap before columns at 496
+  fillRect(36, 462, 370, 18, [235, 231, 219]);
   drawWrapped(
     "EYES IN THE SKY: A commercial satellite constellation above the Gulf, where US forces reportedly came under guided attack.   ILLUSTRATION / WORLD IN BRIEF",
-    36,
-    468,
-    370,
+    38,
+    465,
+    366,
     1,
     0,
     9,
-    SOFT_INK,
+    INK,
   );
 }
 
@@ -775,7 +779,7 @@ function drawSideArticle(
   if (process.env.DEBUG_LAYOUT) {
     console.log(`side x=${x} headline=${headline} bodyTop=${y + 2}`);
   }
-  drawBodyFlow(body, [{ x, width: 178 }], y + 2, 846, 2, -1, 15, INK);
+  drawBodyFlow(body, [{ x, width: 176 }], y + 2, 846, 2, -1, 15, INK);
 }
 
 function drawHeadlineBlock(
@@ -802,8 +806,8 @@ function articleColumns(): void {
   drawBodyFlow(
     LEAD_BODY,
     [
-      { x: 36, width: 178 },
-      { x: 229, width: 178 },
+      { x: 36, width: 180 },
+      { x: 231, width: 180 },
     ],
     496,
     846,
@@ -819,21 +823,21 @@ function articleColumns(): void {
   vline(800, 288, 558, PALE_RULE, 2);
 
   drawSideArticle(
-    422,
+    423,
     "SPAIN / EUROPE",
     "SPAIN VOTES AS EUROPE HOLDS ITS BREATH",
     "A fragmented result could redraw Europe's balance.",
     SPAIN_BODY,
   );
   drawSideArticle(
-    615,
+    617,
     "AFGHANISTAN / GRIEF",
     "BLAST KILLS 10 CHILDREN",
     "A bomb tore through a school in Kabul, leaving a nation in mourning.",
     AFGHAN_BODY,
   );
   drawSideArticle(
-    808,
+    811,
     "UNITED STATES / VISAS",
     "VISA CURBS HIT HIRING",
     "Visa rules strain a tight US labour market.",
